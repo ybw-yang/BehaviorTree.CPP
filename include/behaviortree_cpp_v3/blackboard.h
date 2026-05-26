@@ -71,6 +71,22 @@ public:
     return (bool)val;
   }
 
+  template <typename T>
+  bool getThreadSafeBTData(const std::string& key, T& value)
+  {
+    const Any* val = getAny(key);
+    if (val)
+    {
+      value = val->cast<T>();
+      return true;
+    }
+    else
+    {
+      throw RuntimeError("Blackboard::get() error. Missing key [", key, "]");
+    }
+    return false;
+  }
+
   /**
      * Version of get() that throws if it fails.
     */
