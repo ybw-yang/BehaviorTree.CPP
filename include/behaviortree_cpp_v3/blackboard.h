@@ -71,9 +71,20 @@ public:
     return (bool)val;
   }
 
+  /**
+     * Thread-safe version of get(): holds entry_mutex_ across the copy.
+     *
+     * getAny() only locks mutex_ while looking the key up in storage_ and then
+     * returns a raw Any* with that lock released, so copying out of it races
+     * with set()'s `previous_any = std::move(new_value)` (which frees the old
+     * value's heap buffer). Taking entry_mutex_ here pairs with the lock_entry
+     * that set() already holds for the whole update, so the copy cannot observe
+     * a freed buffer. Lock order matches set(): entry_mutex_ before mutex_.
+     */
   template <typename T>
   bool getThreadSafeBTData(const std::string& key, T& value)
   {
+    std::unique_lock<std::mutex> lock_entry(entry_mutex_);
     const Any* val = getAny(key);
     if (val)
     {
